@@ -3,7 +3,7 @@ import {ReactNode,useEffect,useState} from "react";
 import {LayoutDashboard,CalendarDays,Users,FileText,ArrowUpRight,LogOut,Stethoscope,FlaskConical,Pill,Video,BedDouble} from "lucide-react";
 import {supabase} from "../../lib/supabase";
 import "./provider.css";
-const links=[{label:"Dashboard",href:"/provider",icon:LayoutDashboard},{label:"Schedule",href:"/provider/schedule",icon:CalendarDays},{label:"Rooms & Flow",href:"/provider/rooms",icon:BedDouble},{label:"Patients",href:"/provider/patients",icon:Users},{label:"Encounters",href:"/provider/encounters",icon:FileText},{label:"Labs",href:"/provider/labs",icon:FlaskConical},{label:"Prescriptions",href:"/provider/prescriptions",icon:Pill},{label:"Telehealth",href:"/provider/telehealth",icon:Video}];
+const links=[{label:"Dashboard",href:"/provider",icon:LayoutDashboard},{label:"Schedule",href:"/provider/schedule",icon:CalendarDays},{label:"Rooms & Flow",href:"/provider/rooms",icon:BedDouble},{label:"Patients",href:"/provider/patients",icon:Users},{label:"Encounters",href:"/provider/encounters",icon:FileText},{label:"Labs",href:"/provider/labs",icon:FlaskConical},{label:"Prescriptions",href:"/provider/prescriptions",icon:Pill},{label:"Telehealth",href:"/provider/telehealth",icon:Video},{label:"Team & Profile",href:"/provider/team",icon:Users}];
 export const staffRoles=["owner","admin","provider","nurse_ma","front_desk","billing"];
 export default function ProviderShell({children,active}:{children:ReactNode;active:string}){
 const [ready,setReady]=useState(false),[name,setName]=useState(""),[role,setRole]=useState(""),[error,setError]=useState("");
