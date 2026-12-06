@@ -102,5 +102,41 @@
       "follow_up": "Follow-up timing:\nInstructions reviewed:\nWhen to contact the care team:",
       "hpi": "Results reviewed:\nPatient symptoms / interval changes:\nPatient questions:"
     }
+  },
+  {
+    "id": "onyx-office",
+    "name": "Office visit · general SOAP",
+    "description": "Editable prompts. Complete or remove each prompt based on the visit.",
+    "fields": {
+      "hpi": "Reason for visit and symptom timeline: [[fill in]]",
+      "ros": "Pertinent review of systems: [[fill in]]",
+      "physical_exam": "Exam performed and relevant findings: [[fill in]]",
+      "assessment": "Problems addressed and clinical reasoning: [[fill in]]",
+      "plan": "Plan by problem and counseling: [[fill in]]",
+      "follow_up": "Follow-up and return precautions: [[fill in]]"
+    }
+  },
+  {
+    "id": "onyx-followup",
+    "name": "Follow-up · progress review",
+    "description": "Editable prompts. Complete or remove each prompt based on the visit.",
+    "fields": {
+      "hpi": "Interval changes and response to prior plan: [[fill in]]",
+      "assessment": "Current status and outstanding concerns: [[fill in]]",
+      "plan": "Plan changes and rationale: [[fill in]]",
+      "follow_up": "Monitoring and next review: [[fill in]]"
+    }
+  },
+  {
+    "id": "onyx-video",
+    "name": "Telehealth · general visit",
+    "description": "Editable prompts. Complete or remove each prompt based on the visit.",
+    "fields": {
+      "hpi": "Visit modality and reason for visit: [[fill in]]",
+      "physical_exam": "Remote observations and exam limitations: [[fill in]]",
+      "assessment": "Assessment and uncertainty: [[fill in]]",
+      "plan": "Plan and whether in-person evaluation is needed: [[fill in]]",
+      "follow_up": "Follow-up and return precautions: [[fill in]]"
+    }
   }
 ]
