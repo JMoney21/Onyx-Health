@@ -14,16 +14,39 @@ const starter:Template={name:"General visit",blocks:[
  {kind:"Long response",section:"plan",label:"Plan by problem",options:""},
  {kind:"Short response",section:"follow_up",label:"Follow-up timing",options:""}
 ]};
+const common:Block[]=[
+ ...starter.blocks,
+ {kind:"Choice",section:"hpi",label:"Visit type",options:"Office\nVideo\nPhone"},
+ {kind:"Long response",section:"ros",label:"Pertinent symptoms and negatives",options:""},
+ {kind:"Long response",section:"physical_exam",label:"Exam findings and limitations",options:""},
+ {kind:"Mental status",section:"physical_exam",label:"Mental status observations",options:""},
+ {kind:"Risk assessment",section:"assessment",label:"Risk factors, protective factors, and clinical assessment",options:""},
+ {kind:"Medications",section:"plan",label:"Medication review and changes",options:""},
+ {kind:"Short response",section:"plan",label:"Tests and referrals",options:""},
+ {kind:"Long response",section:"follow_up",label:"Return precautions discussed",options:""}
+];
 const presets=[starter,...builtins.map(t=>({name:t.name,blocks:sections.flatMap(section=>{
  const prompt=(t.fields as Record<string,string>)[section];
  return prompt?[{kind:"Long response" as const,section,label:prompt.replaceAll("[[fill in]]","").trim(),options:""}]:[];
 })})).filter(t=>t.blocks.length)];
 export default function NoteBuilder({append,disabled}:{append:(fields:Record<string,string>)=>void;disabled:boolean}){
  const [templates,setTemplates]=useState<Template[]>([]),[key,setKey]=useState(""),[draft,setDraft]=useState<Template>(starter),[editing,setEditing]=useState<number|null>(null),[active,setActive]=useState<Template|null>(null),[answers,setAnswers]=useState<Record<number,string>>({}),[message,setMessage]=useState("");
+ const [savedFields,setSavedFields]=useState<Block[]>([]),[picks,setPicks]=useState<number[]>([]);
+ const available=[...common,...savedFields];
+ const chosen=picks.map(i=>available[i]).filter(Boolean);
+ function saveField(block:Block){
+  if(!key||disabled||!block.label.trim()||(block.kind==="Choice"&&!block.options.trim())){setMessage("Enter a label and any choice options first.");return;}
+  const field={...block,label:block.label.trim()};
+  if(available.some(b=>JSON.stringify(b)===JSON.stringify(field))){setMessage("This field is already in Quick Picks.");return;}
+  try{
+   const next=[...savedFields,field];
+   localStorage.setItem(key+":fields",JSON.stringify(next));setSavedFields(next);setMessage("Field saved to Quick Picks.");
+  }catch{setMessage("Unable to save this field in your browser.");}
+ }
  useEffect(()=>{let alive=true;void supabase.auth.getUser().then(({data})=>{
   if(!alive||!data.user)return;
   const storageKey="onyx-note-templates-v1:"+data.user.id;
-  try{const saved=JSON.parse(localStorage.getItem(storageKey)||"[]");if(Array.isArray(saved))setTemplates(saved);}catch{setMessage("Saved templates could not be loaded.");}
+  try{const saved=JSON.parse(localStorage.getItem(storageKey)||"[]");if(Array.isArray(saved))setTemplates(saved);const fields=JSON.parse(localStorage.getItem(storageKey+":fields")||"[]");if(Array.isArray(fields))setSavedFields(fields);}catch{setMessage("Saved templates could not be loaded.");}
   setKey(storageKey);
  });return()=>{alive=false}},[]);
  function change(i:number,patch:Partial<Block>){setDraft(t=>({...t,blocks:t.blocks.map((b,j)=>i===j?{...b,...patch}:b)}))}
@@ -48,6 +71,11 @@ export default function NoteBuilder({append,disabled}:{append:(fields:Record<str
  return <details className="card"><summary><strong>Custom note templates</strong></summary>
  <p>Build reusable prompts, then fill them in for this encounter. Templates are saved on this browser. Keep patient details in the responses, not the template.</p>
  <div className="miniActions"><button type="button" disabled={disabled} onClick={()=>{setDraft({name:"",blocks:[]});setEditing(null);setMessage("")}}>New blank template</button></div>
+ <section className="card"><h3>Quick Picks</h3><p>Select the fields you want for this visit, or add them to a reusable template.</p>
+ <div className="formGrid">{available.map((b,i)=><label key={i}><span><input type="checkbox" checked={picks.includes(i)} onChange={e=>{const checked=e.target.checked;setPicks(a=>checked?[...a,i]:a.filter(v=>v!==i))}}/> {b.label}</span><small>{labels[sections.indexOf(b.section)]}{i>=common.length?" · Saved field":""}</small></label>)}</div>
+ <div className="miniActions"><button type="button" disabled={disabled||!chosen.length} onClick={()=>{setActive({name:"Quick Picks",blocks:chosen});setAnswers({});setMessage("")}}>Use selected fields</button>
+ <button type="button" disabled={disabled||!chosen.length} onClick={()=>{setDraft(t=>({...t,blocks:[...t.blocks,...chosen.filter(b=>!t.blocks.some(v=>JSON.stringify(v)===JSON.stringify(b)))]}));setMessage("Selected fields are in the builder. Save the template to reuse them together.")}}>Add to template</button></div>
+ </section>
  <h3>Template library</h3>
  {[...presets,...templates].map((t,i)=><div className="listItem" key={i}><strong>{t.name}</strong><div className="miniActions">
  <button type="button" disabled={disabled} onClick={()=>{setActive(t);setAnswers({});setMessage("")}}>Use</button>
@@ -62,7 +90,7 @@ export default function NoteBuilder({append,disabled}:{append:(fields:Record<str
  {draft.blocks.map((b,i)=><div className="formGrid card" key={i}><strong>{i+1}. {b.kind}</strong><label>{b.kind==="Read-only text"?"Instruction text":"Field label"}<input value={b.label} onChange={e=>change(i,{label:e.target.value})}/></label>
  {b.kind!=="Read-only text"&&<label>Note section<select value={b.section} onChange={e=>change(i,{section:e.target.value as Block["section"]})}>{sections.map((s,j)=><option key={s} value={s}>{labels[j]}</option>)}</select></label>}
  {b.kind==="Choice"&&<label>Options (one per line)<textarea value={b.options} onChange={e=>change(i,{options:e.target.value})}/></label>}
- <button type="button" className="btn secondary" onClick={()=>setDraft(t=>({...t,blocks:t.blocks.filter((_,j)=>i!==j)}))}>Remove element</button></div>)}
+ <button type="button" className="btn secondary" onClick={()=>setDraft(t=>({...t,blocks:t.blocks.filter((_,j)=>i!==j)}))}>Remove element</button><button type="button" className="btn secondary" disabled={!key||disabled} onClick={()=>saveField(b)}>Save to Quick Picks</button></div>)}
  <button type="button" className="btn" disabled={!key||disabled} onClick={save}>Save template</button></section>
  {message&&<p role="status">{message}</p>}</details>;
 }
