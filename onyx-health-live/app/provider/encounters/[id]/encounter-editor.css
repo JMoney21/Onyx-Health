@@ -492,3 +492,17 @@
 .vn-end small {
   margin-right: auto;
 }
+.vn .vn-voice textarea {
+  display: block;
+  width: 100%;
+  margin: 16px 0;
+  line-height: 1.6;
+  font-size: 16px;
+}
+.vn .vn-voice [role="status"] {
+  flex: 1;
+  min-width: 145px;
+}
+.vn .vn-voice h2 {
+  font-size: 23px;
+}

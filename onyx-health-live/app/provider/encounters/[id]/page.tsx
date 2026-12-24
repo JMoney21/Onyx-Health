@@ -18,6 +18,8 @@ import {
   Stethoscope,
 } from "lucide-react";
 import "./encounter-editor.css";
+import Dictation from "./Dictation";
+import { Mic } from "lucide-react";
 import NoteBuilder from "./NoteBuilder";
 import templates from "../noteTemplates.json";
 const noteFields = [
@@ -140,8 +142,20 @@ function Visit({ params }: { params: { id: string } }) {
   const [responses, setResponses] = useState(false);
   const [active, setActive] = useState<Field>("chief_complaint");
   const [vitalChanges, setVitalChanges] = useState(false);
+  const [voice, setVoice] = useState<{ field: Field; offset: number } | null>(
+    null,
+  );
+  function dictate(field: Field) {
+    if (busy || e.status !== "draft") return;
+    const el = document.getElementById("note-" + field) as HTMLTextAreaElement;
+    const offset =
+      el.value.slice(el.selectionStart, el.selectionEnd) === "[[fill in]]"
+        ? el.selectionStart
+        : -1;
+    setVoice({ field, offset });
+  }
   const staged = Boolean(
-    problem.trim() || symptom.trim() || responses || vitalChanges,
+    voice || problem.trim() || symptom.trim() || responses || vitalChanges,
   );
   const [restore, setRestore] = useState<Record<string, string> | null>(null);
   const pending = noteFields.filter((k) => note[k]?.includes("[[fill in]]"));
@@ -527,6 +541,18 @@ function Visit({ params }: { params: { id: string } }) {
               Finish prompt
             </button>
           )}
+          {!locked && (
+            <button
+              type="button"
+              disabled={busy}
+              className="vn-link"
+              aria-label={"Dictate " + fieldLabels[k]}
+              onClick={() => dictate(k)}
+            >
+              <Mic size={15} />
+              Dictate
+            </button>
+          )}
           {shortcut && !locked && (
             <button
               className="vn-link"
@@ -655,6 +681,7 @@ function Visit({ params }: { params: { id: string } }) {
   function shortcut(ev: KeyboardEvent<HTMLDivElement>) {
     if (
       locked ||
+      voice ||
       review.current?.open ||
       builder.current?.open ||
       vitalsDialog.current?.open
@@ -730,6 +757,39 @@ function Visit({ params }: { params: { id: string } }) {
         )}
         <div className="vn-row vn-title">
           <h1>Visit note</h1>
+          {!locked && (
+            <button
+              disabled={busy}
+              className="vn-dark"
+              title={"Dictate " + fieldLabels[active]}
+              onClick={() => dictate(active)}
+            >
+              <Mic size={16} />
+              Dictate
+            </button>
+          )}
+          {voice && !locked && (
+            <Dictation
+              label={fieldLabels[voice.field]}
+              replacePrompt={voice.offset >= 0}
+              close={() => setVoice(null)}
+              insert={(text) => {
+                const { field, offset } = voice;
+                const prior = note[field];
+                if (busy || locked) return;
+                const value =
+                  offset >= 0 &&
+                  prior.slice(offset, offset + 11) === "[[fill in]]"
+                    ? prior.slice(0, offset) + text + prior.slice(offset + 11)
+                    : [prior, text].filter(Boolean).join("\n");
+                edit(field, value);
+                setRestore(note);
+                setMsg("Dictation inserted. Review and save your draft.");
+                setVoice(null);
+                jump(field);
+              }}
+            />
+          )}
           {!locked && (
             <>
               <select
